@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "charframes"
+version = "0.1.0"
+description = "本地离线短视频人物关键帧提取工具 (Windows / Python + Flet)"
+readme = "短视频人物关键帧提取工具.md"
+requires-python = ">=3.11"
+dependencies = [
+    "flet>=0.25.0",
+    "av>=12.0.0",
+    "opencv-python>=4.9.0",
+    "numpy>=1.26.0",
+    "Pillow>=10.0.0",
+    "ultralytics>=8.3.0",
+    "mediapipe>=0.10.14",
+    "httpx>=0.28.0",
+    "yt-dlp>=2025.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[project.scripts]
+charframes = "charframes.main:main"
+charframes-fast = "charframes.cli_fast:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

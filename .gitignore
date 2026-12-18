@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Local models, logs, temp outputs, exports, and private sample videos
+models/
+logs/
+tmp/
+temp/
+downloads/
+CharacterFrames/
+samplevideo/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.pt
+*.onnx
+*.task
+
+# Allow only the publicly licensed CC-BY-4.0 demo clip
+!demo_samples/head_pose_female_demo_22s.mp4
