@@ -33,11 +33,13 @@ from charframes.video import ExtractedFrame, probe_video
 from charframes.vision import FaceDetection, FrameAnalysis, PersonDetection
 from charframes.vision.models import (
     KP_LEFT_ANKLE,
+    KP_LEFT_EYE,
     KP_LEFT_HIP,
     KP_LEFT_KNEE,
     KP_LEFT_SHOULDER,
     KP_NOSE,
     KP_RIGHT_ANKLE,
+    KP_RIGHT_EYE,
     KP_RIGHT_HIP,
     KP_RIGHT_KNEE,
     KP_RIGHT_SHOULDER,
@@ -64,6 +66,8 @@ def _dummy_person(
 ) -> PersonDetection:
     kps = np.zeros((17, 3), dtype=np.float32)
     kps[KP_NOSE] = [200.0, 90.0, 0.9]
+    kps[KP_LEFT_EYE] = [180.0, 80.0, 0.9]
+    kps[KP_RIGHT_EYE] = [220.0, 80.0, 0.9]
     kps[KP_LEFT_SHOULDER] = [160.0, 180.0, 0.9]
     kps[KP_RIGHT_SHOULDER] = [240.0, 180.0, 0.9]
     if has_hips:
@@ -104,12 +108,12 @@ def test_shot_type_classification() -> None:
 
 def test_quality_scoring_prefers_sharp_over_blurry() -> None:
     settings = AppSettings()
-    # High-contrast textured synthetic image
-    sharp_img = np.zeros((480, 360, 3), dtype=np.uint8)
-    for y in range(0, 480, 12):
-        cv2.line(sharp_img, (0, y), (360, y), (210, 190, 170), 2)
+    # High-contrast warm skin-toned textured synthetic image
+    sharp_img = np.full((480, 360, 3), (220, 175, 150), dtype=np.uint8)
+    for y in range(0, 480, 10):
+        cv2.line(sharp_img, (0, y), (360, y), (165, 125, 105), 2)
     for x in range(0, 360, 12):
-        cv2.line(sharp_img, (x, 0), (x, 480), (120, 140, 180), 2)
+        cv2.line(sharp_img, (x, 0), (x, 480), (240, 198, 172), 1)
     blurry_img = cv2.GaussianBlur(sharp_img, (31, 31), 12.0)
 
     person = _dummy_person(True, False, 420.0)

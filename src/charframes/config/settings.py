@@ -12,7 +12,7 @@ class VideoLimits:
     """Confirmed MVP video input constraints."""
 
     max_duration_seconds: float = 30.0
-    max_file_size_mb: float = 200.0
+    max_file_size_mb: float = 600.0
     supported_extensions: tuple[str, ...] = (".mp4", ".mov", ".avi", ".mkv", ".webm")
     analysis_fps: float = 4.0
     analysis_max_side: int = 1280
@@ -50,23 +50,25 @@ class FaceYawThresholds:
 class ScoringWeights:
     """Quality scoring weights (automatically normalized when computing total score)."""
 
-    face_sharpness: float = 0.30
-    frame_sharpness: float = 0.25
-    face_visibility_size: float = 0.20
-    exposure_contrast: float = 0.15
-    composition_completeness: float = 0.10
+    face_sharpness: float = 0.25
+    frame_sharpness: float = 0.20
+    face_visibility_size: float = 0.15
+    face_unoccluded: float = 0.20
+    exposure_contrast: float = 0.12
+    composition_completeness: float = 0.08
 
-    def normalized(self) -> tuple[float, float, float, float, float]:
+    def normalized(self) -> tuple[float, float, float, float, float, float]:
         vals = (
             max(0.0, float(self.face_sharpness)),
             max(0.0, float(self.frame_sharpness)),
             max(0.0, float(self.face_visibility_size)),
+            max(0.0, float(self.face_unoccluded)),
             max(0.0, float(self.exposure_contrast)),
             max(0.0, float(self.composition_completeness)),
         )
         total = sum(vals)
         if total <= 1e-6:
-            return (0.30, 0.25, 0.20, 0.15, 0.10)
+            return (0.25, 0.20, 0.15, 0.20, 0.12, 0.08)
         return tuple(v / total for v in vals)  # type: ignore[return-value]
 
 
@@ -107,6 +109,7 @@ class PenaltyWeights:
     exposure_issue: float = 0.12
     head_near_top_edge: float = 0.10
     eyes_closed: float = 0.14
+    face_occluded: float = 0.28
 
 
 @dataclass

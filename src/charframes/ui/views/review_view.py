@@ -82,8 +82,10 @@ def build_review_view(
         )
         tooltip_detail = (
             f"人脸清晰度: {q.face_sharpness:.2f} | 主体清晰度: {q.frame_sharpness:.2f}\n"
-            f"人脸尺寸可见性: {q.face_visibility_size:.2f} | 曝光对比: {q.exposure_contrast:.2f}\n"
-            f"构图完整度: {q.composition_completeness:.2f} | 扣分: {q.penalty:.2f}"
+            f"人脸尺寸可见性: {q.face_visibility_size:.2f} | 人脸无遮挡: {q.face_unoccluded:.2f}\n"
+            f"曝光对比: {q.exposure_contrast:.2f} | 构图完整度: {q.composition_completeness:.2f}\n"
+            f"扣分: {q.penalty:.2f}"
+            + (f" ({', '.join(q.penalty_reasons)})" if q.penalty_reasons else "")
         )
 
         def on_toggle(_: ft.ControlEvent) -> None:
@@ -127,7 +129,7 @@ def build_review_view(
         yaw_str = f"yaw {yaw_val:+.0f}°" if yaw_val is not None else "yaw --"
         sub_metrics = (
             f"{yaw_str} · 脸清 {int(round(q.face_sharpness * 100))} · "
-            f"身清 {int(round(q.frame_sharpness * 100))} · "
+            f"无遮挡 {int(round(q.face_unoccluded * 100))} · "
             f"曝光 {int(round(q.exposure_contrast * 100))}"
         )
         if q.penalty > 0:

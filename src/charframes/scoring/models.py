@@ -58,6 +58,7 @@ class QualityBreakdown:
     penalty: float
     total_score: float
     penalty_reasons: tuple[str, ...] = ()
+    face_unoccluded: float = 1.0
 
 
 @dataclass

@@ -8,7 +8,8 @@ import cv2
 import numpy as np
 
 from charframes.config.settings import AppSettings
-from charframes.scoring.models import QualityBreakdown, ScoredCandidate
+from charframes.scoring.models import FaceAngle, QualityBreakdown, ScoredCandidate
+from charframes.scoring.occlusion import evaluate_face_occlusion
 from charframes.scoring.tagger import classify_face_angle, classify_shot_type
 from charframes.video.extractor import ExtractedFrame
 from charframes.vision.models import FaceDetection, FrameAnalysis, PersonDetection
@@ -95,17 +96,23 @@ def _compute_eye_openness_ear(face: FaceDetection | None) -> float | None:
         return None
     pts = face.landmarks_2d
 
-    def _ear(c1: int, c2: int, t1: int, b1: int, t2: int, b2: int) -> float:
+    def _ear(c1: int, c2: int, t1: int, b1: int, t2: int, b2: int) -> float | None:
         horiz = float(np.linalg.norm(pts[c1] - pts[c2]))
         if horiz < 1e-3:
-            return 0.0
+            return None
         v1 = float(np.linalg.norm(pts[t1] - pts[b1]))
         v2 = float(np.linalg.norm(pts[t2] - pts[b2]))
         return (v1 + v2) / (2.0 * horiz)
 
-    left_ear = _ear(33, 133, 160, 144, 158, 153)
-    right_ear = _ear(362, 263, 385, 380, 387, 373)
-    return max(left_ear, right_ear)
+    ears = [
+        val
+        for val in (
+            _ear(33, 133, 160, 144, 158, 153),
+            _ear(362, 263, 385, 380, 387, 373),
+        )
+        if val is not None
+    ]
+    return max(ears) if ears else None
 
 
 def _compute_face_visibility_score(
@@ -185,7 +192,7 @@ def score_frame(
     settings: AppSettings,
 ) -> ScoredCandidate:
     """Compute Stage 4 tags, sub-scores, penalties, and qualification status for one frame."""
-    w_face, w_frame, w_vis, w_exp, w_comp = settings.scoring_weights.normalized()
+    w_face, w_frame, w_vis, w_unocc, w_exp, w_comp = settings.scoring_weights.normalized()
     penalties = settings.penalty_weights
     thresholds = settings.quality_thresholds
     h, w = frame.image_rgb.shape[:2]
@@ -223,6 +230,12 @@ def score_frame(
         h,
         kp_conf=thresholds.min_keypoint_confidence,
     )
+    occlusion = evaluate_face_occlusion(
+        frame.image_rgb,
+        analysis.person,
+        analysis.face,
+        kp_conf=thresholds.min_keypoint_confidence,
+    )
 
     penalty = 0.0
     penalty_reasons: list[str] = []
@@ -243,11 +256,20 @@ def score_frame(
     if max_ear is not None and max_ear < 0.17:
         penalty += penalties.eyes_closed
         penalty_reasons.append("eyes_closed")
+    if occlusion.is_occluded:
+        # Apply full occlusion penalty on frontal faces, gentler on turned profiles
+        occ_scale = 1.0 if face_angle == FaceAngle.FRONT else 0.75
+        penalty += penalties.face_occluded * occ_scale
+        penalty_reasons.append("face_occluded")
+        for r in occlusion.occlusion_reasons:
+            if r not in penalty_reasons:
+                penalty_reasons.append(r)
 
     raw_total = (
         w_face * face_sharpness
         + w_frame * frame_sharpness
         + w_vis * face_vis
+        + w_unocc * occlusion.unoccluded_score
         + w_exp * exposure_contrast
         + w_comp * composition
         - penalty
@@ -259,6 +281,10 @@ def score_frame(
         eliminate_reasons.append("low_quality_score")
     if "face_blurry" in penalty_reasons and face_sharpness < 0.12:
         eliminate_reasons.append("severe_blur")
+    if occlusion.unoccluded_score < 0.30 and (
+        occlusion.hand_intrusion >= 0.65 or occlusion.skin_coverage < 0.30
+    ):
+        eliminate_reasons.append("severe_face_occlusion")
 
     is_qualified = analysis.is_valid_subject and len(eliminate_reasons) == 0
 
@@ -271,6 +297,7 @@ def score_frame(
         penalty=round(penalty, 4),
         total_score=round(total_score, 4),
         penalty_reasons=tuple(penalty_reasons),
+        face_unoccluded=round(occlusion.unoccluded_score, 4),
     )
 
     dhash = compute_dhash(frame.image_rgb) if is_qualified else None

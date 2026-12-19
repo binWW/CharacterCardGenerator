@@ -53,10 +53,11 @@ def build_tuning_view(
         status_banner.content = ft.Text(msg, size=13, color=color)
 
     def _update_norm_summary() -> None:
-        wf, wfr, wv, we, wc = settings.scoring_weights.normalized()
+        wf, wfr, wv, wu, we, wc = settings.scoring_weights.normalized()
         norm_summary_text.value = (
             f"实际归一化占比：人脸清晰 {wf * 100:.0f}% · 主体清晰 {wfr * 100:.0f}% · "
-            f"人脸尺寸 {wv * 100:.0f}% · 曝光对比 {we * 100:.0f}% · 构图完整 {wc * 100:.0f}%"
+            f"人脸尺寸 {wv * 100:.0f}% · 无遮挡 {wu * 100:.0f}% · "
+            f"曝光对比 {we * 100:.0f}% · 构图完整 {wc * 100:.0f}%"
         )
 
     slider_updaters: list[Callable[[], None]] = []
@@ -188,6 +189,16 @@ def build_tuning_view(
             refresh_norm=True,
         ),
         _make_slider_row(
+            "正脸 / 人脸无遮挡",
+            "face_unoccluded（手/书本遮挡检测）",
+            lambda: settings.scoring_weights.face_unoccluded,
+            lambda v: setattr(settings.scoring_weights, "face_unoccluded", v),
+            0.0,
+            1.0,
+            0.05,
+            refresh_norm=True,
+        ),
+        _make_slider_row(
             "曝光与对比度",
             "exposure_contrast",
             lambda: settings.scoring_weights.exposure_contrast,
@@ -300,6 +311,15 @@ def build_tuning_view(
 
     # Card 4: Penalties, angle boundaries & dedup/diversity thresholds
     threshold_rows: list[ft.Control] = [
+        _make_slider_row(
+            "人脸遮挡扣分",
+            "face_occluded（默认 0.28）",
+            lambda: settings.penalty_weights.face_occluded,
+            lambda v: setattr(settings.penalty_weights, "face_occluded", v),
+            0.0,
+            0.60,
+            0.02,
+        ),
         _make_slider_row(
             "闭眼 / 眨眼扣分",
             "eyes_closed（默认 0.14）",

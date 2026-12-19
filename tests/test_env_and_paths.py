@@ -26,7 +26,7 @@ def test_settings_roundtrip(tmp_path: Path) -> None:
     assert settings_file.exists()
     assert loaded.quality_preset == "balanced"
     assert loaded.video_limits.max_duration_seconds == 30.0
-    assert loaded.video_limits.max_file_size_mb == 200.0
+    assert loaded.video_limits.max_file_size_mb == 600.0
     assert loaded.output_rules.default_count == 6
     assert loaded.output_rules.export_metadata_json is True
 
