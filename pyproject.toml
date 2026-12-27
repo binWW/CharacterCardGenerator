@@ -18,6 +18,9 @@ dependencies = [
     "mediapipe>=0.10.14",
     "httpx>=0.28.0",
     "yt-dlp>=2025.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "segno>=1.6.0",
 ]
 
 [project.optional-dependencies]
@@ -29,6 +32,7 @@ dev = [
 [project.scripts]
 charframes = "charframes.main:main"
 charframes-fast = "charframes.cli_fast:main"
+charframes-lan = "charframes.server.run:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

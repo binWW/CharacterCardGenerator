@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CharacterFrames · 局域网视频提取助手</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c6778;
+      --border: #e3e8ef;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success-bg: #ecfdf3;
+      --success-text: #067647;
+      --warn-bg: #fffaeb;
+      --warn-text: #b54708;
+      --err-bg: #fef3f2;
+      --err-text: #b42318;
+      --radius: 14px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c;
+        --card: #171f2b;
+        --text: #eef2f8;
+        --muted: #98a4b7;
+        --border: #263143;
+        --primary: #3b82f6;
+        --primary-hover: #2563eb;
+        --success-bg: #092c1e;
+        --success-text: #6ee7b7;
+        --warn-bg: #31230a;
+        --warn-text: #fcd34d;
+        --err-bg: #361317;
+        --err-text: #fca5a5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 14px 14px 48px;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px; }
+    header h1 { font-size: 19px; margin: 0; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+    }
+    .card h2 { font-size: 15px; margin: 0 0 10px; }
+    textarea {
+      width: 100%; min-height: 82px; resize: vertical;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; background: var(--bg); color: var(--text);
+      font-family: inherit;
+    }
+    textarea:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 16px; border-radius: 10px; border: 1px solid transparent;
+      font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-danger { background: var(--err-bg); color: var(--err-text); border-color: transparent; }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; }
+    .alert {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px;
+      word-break: break-word;
+    }
+    .alert-ok { background: var(--success-bg); color: var(--success-text); }
+    .alert-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .alert-err { background: var(--err-bg); color: var(--err-text); }
+    .progress-track {
+      width: 100%; height: 8px; border-radius: 999px; background: var(--border);
+      overflow: hidden; margin: 10px 0 6px;
+    }
+    .progress-fill {
+      height: 100%; background: var(--primary); border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      margin: 10px 0; font-size: 13px;
+    }
+    .meta-item {
+      background: var(--bg); padding: 8px 10px; border-radius: 8px;
+    }
+    .meta-item span { display: block; font-size: 11px; color: var(--muted); }
+    video {
+      width: 100%; max-height: 360px; border-radius: 10px; background: #000;
+      margin-top: 10px;
+    }
+    .frames-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px;
+    }
+    .frame-card {
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: var(--bg); display: flex; flex-direction: column;
+    }
+    .frame-card img {
+      width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: #000;
+    }
+    .frame-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .badges { display: flex; gap: 4px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+    }
+    .history-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-top: 1px solid var(--border); cursor: pointer;
+    }
+    .history-item:first-of-type { border-top: none; }
+    .history-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-sub { font-size: 11px; color: var(--muted); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>CharacterFrames 局域网助手</h1>
+      <span id="gpuBadge" class="pill">连接中...</span>
+    </header>
+
+    <section class="card">
+      <h2>1. 粘贴抖音 / 小红书视频链接</h2>
+      <textarea id="urlInput" placeholder="直接粘贴抖音或小红书的完整分享文案或视频链接，例如：&#10;https://v.douyin.com/xxxx/&#10;https://xhslink.com/xxxx"></textarea>
+      <div class="row">
+        <button id="pasteBtn" class="btn btn-outline" type="button">粘贴</button>
+        <button id="clearBtn" class="btn btn-outline" type="button">清空</button>
+        <button id="downloadBtn" class="btn btn-primary" type="button">下载视频到 PC</button>
+      </div>
+      <div id="submitError" class="alert alert-err hidden"></div>
+      <p class="muted" style="margin:8px 0 0;">
+        自动调用本机 DouK-Downloader / XHS-Downloader 下载超清无水印原片，下载后立即同步至 Google Drive。
+      </p>
+    </section>
+
+    <section id="activeCard" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <h2 id="taskTitle" style="margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">当前任务</h2>
+        <span id="platformBadge" class="pill"></span>
+      </div>
+
+      <div id="progressBox">
+        <div class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <span id="stageText" class="muted">等待中...</span>
+          <button id="cancelBtn" class="btn btn-danger btn-sm hidden" type="button">取消</button>
+        </div>
+      </div>
+
+      <div id="taskError" class="alert alert-err hidden"></div>
+      <div id="gdriveBox" class="alert hidden"></div>
+
+      <div id="videoSection" class="hidden">
+        <div id="videoMeta" class="meta-grid"></div>
+        <video id="videoPreview" controls playsinline preload="metadata"></video>
+        <div class="row">
+          <a id="saveVideoBtn" class="btn btn-outline" style="flex:1;" href="#" download>下载原视频到手机</a>
+          <button id="analyzeBtn" class="btn btn-primary" type="button">一键提取人物关键帧</button>
+        </div>
+        <div id="analyzeBlockHint" class="alert alert-warn hidden"></div>
+      </div>
+
+      <div id="resultSection" class="hidden" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h2 id="resultHeader" style="margin:0;">关键帧结果</h2>
+          <a id="zipDownloadBtn" class="btn btn-primary btn-sm" href="#" download>打包下载全部 (ZIP)</a>
+        </div>
+        <div id="noticesBox" class="alert alert-warn hidden"></div>
+        <div id="framesGrid" class="frames-grid"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <h2 style="margin:0;">近期任务</h2>
+        <button id="refreshBtn" class="btn btn-outline btn-sm" type="button">刷新</button>
+      </div>
+      <div id="historyList" class="muted">暂无任务记录</div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let currentTaskId = null;
+    let pollTimer = null;
+    let lastVideoSrcTaskId = null;
+
+    const PHASE_LABEL = {
+      downloading: "下载中",
+      downloaded: "已下载",
+      download_failed: "下载失败",
+      analyzing_queued: "排队分析中",
+      analyzing: "GPU 分析中",
+      completed: "已完成",
+      analysis_failed: "分析未通过",
+      cancelled: "已取消",
+    };
+
+    const PLATFORM_LABEL = {
+      douyin: "抖音",
+      xiaohongshu: "小红书",
+    };
+
+    async function api(url, opts = {}) {
+      const resp = await fetch(url, opts);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.detail || `请求失败 (${resp.status})`);
+      }
+      return data;
+    }
+
+    async function loadHealth() {
+      try {
+        const h = await api("/api/health");
+        $("gpuBadge").textContent = h.cuda_available ? "GPU 就绪" : "无 CUDA GPU";
+      } catch {
+        $("gpuBadge").textContent = "服务异常";
+      }
+    }
+
+    function showSubmitError(msg) {
+      const el = $("submitError");
+      if (!msg) { el.classList.add("hidden"); return; }
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function renderTask(task) {
+      $("activeCard").classList.remove("hidden");
+      $("taskTitle").textContent = task.title || (task.video_info && task.video_info.file_name) || task.task_id;
+      $("platformBadge").textContent = `${PLATFORM_LABEL[task.platform] || task.platform} · ${PHASE_LABEL[task.phase] || task.phase}`;
+
+      const isRunning = ["downloading", "analyzing_queued", "analyzing"].includes(task.phase);
+      $("progressFill").style.width = `${Math.round((task.progress || 0) * 100)}%`;
+      $("stageText").textContent = task.stage_text || "";
+      $("cancelBtn").classList.toggle("hidden", !isRunning);
+
+      if (task.error_message) {
+        $("taskError").textContent = task.error_message;
+        $("taskError").classList.remove("hidden");
+      } else {
+        $("taskError").classList.add("hidden");
+      }
+
+      // Google Drive sync status
+      const gd = task.gdrive_sync || {};
+      const gdBox = $("gdriveBox");
+      if (gd.status === "success") {
+        gdBox.className = "alert alert-ok";
+        gdBox.textContent = `Google Drive：${gd.message}`;
+      } else if (gd.status === "failed") {
+        gdBox.className = "alert alert-warn";
+        gdBox.textContent = `同步 Google Drive 失败（不影响本地保存与手机下载）：${gd.message}`;
+      } else {
+        gdBox.className = "alert hidden";
+      }
+
+      // Video info & download/analyze controls
+      if (task.has_source_video && task.video_info) {
+        $("videoSection").classList.remove("hidden");
+        const v = task.video_info;
+        $("videoMeta").innerHTML = `
+          <div class="meta-item"><span>分辨率 / 方向</span>${v.display_width} × ${v.display_height} (${v.orientation_zh})</div>
+          <div class="meta-item"><span>时长 / 帧率</span>${v.duration_seconds}s · ${v.fps} fps</div>
+          <div class="meta-item"><span>文件大小</span>${v.file_size_mb} MB</div>
+          <div class="meta-item"><span>视频编码</span>${v.codec_name}</div>
+        `;
+        if (lastVideoSrcTaskId !== task.task_id) {
+          $("videoPreview").src = `/api/tasks/${task.task_id}/video`;
+          lastVideoSrcTaskId = task.task_id;
+        }
+        $("saveVideoBtn").href = `/api/tasks/${task.task_id}/video?download=1`;
+
+        const canClickAnalyze = v.can_analyze && !isRunning;
+        $("analyzeBtn").disabled = !canClickAnalyze;
+        $("analyzeBtn").textContent = task.has_analysis_results ? "重新提取关键帧" : "一键提取人物关键帧";
+
+        if (!v.can_analyze && v.analyze_block_reason) {
+          $("analyzeBlockHint").textContent = `暂不可分析：${v.analyze_block_reason}（仍可下载原视频到手机）`;
+          $("analyzeBlockHint").classList.remove("hidden");
+        } else {
+          $("analyzeBlockHint").classList.add("hidden");
+        }
+      } else {
+        $("videoSection").classList.add("hidden");
+      }
+
+      // Analysis results grid
+      if (task.has_analysis_results && task.frames && task.frames.length > 0) {
+        $("resultSection").classList.remove("hidden");
+        $("resultHeader").textContent = `关键帧结果（共 ${task.frames.length} 张原分辨率 PNG）`;
+        $("zipDownloadBtn").href = `/api/tasks/${task.task_id}/export.zip`;
+
+        if (task.notices && task.notices.length > 0) {
+          $("noticesBox").textContent = task.notices.join(" ");
+          $("noticesBox").classList.remove("hidden");
+        } else {
+          $("noticesBox").classList.add("hidden");
+        }
+
+        $("framesGrid").innerHTML = task.frames.map((f) => {
+          const score = Math.round(f.quality_score * 100);
+          const unocc = Math.round((f.face_unoccluded ?? 1) * 100);
+          const enc = encodeURIComponent(f.file_name);
+          const thumbUrl = `/api/tasks/${task.task_id}/frames/${enc}?thumb=1`;
+          const fullUrl = `/api/tasks/${task.task_id}/frames/${enc}?download=1`;
+          return `
+            <div class="frame-card">
+              <a href="${fullUrl}" download>
+                <img src="${thumbUrl}" loading="lazy" alt="${f.file_name}" />
+              </a>
+              <div class="frame-body">
+                <div class="badges">
+                  <span class="badge">${f.face_angle_zh}</span>
+                  <span class="badge">${f.shot_type_zh}</span>
+                  <span class="badge">${score}分</span>
+                </div>
+                <div class="muted">${f.timestamp_seconds.toFixed(2)}s · 无遮挡 ${unocc}</div>
+                <a class="btn btn-outline btn-sm" href="${fullUrl}" download>保存原图 PNG</a>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        $("resultSection").classList.add("hidden");
+      }
+
+      if (isRunning) {
+        schedulePoll();
+      } else {
+        stopPoll();
+        loadHistory();
+      }
+    }
+
+    function schedulePoll() {
+      stopPoll();
+      pollTimer = setTimeout(async () => {
+        if (!currentTaskId) return;
+        try {
+          const data = await api(`/api/tasks/${currentTaskId}`);
+          renderTask(data.task);
+        } catch {
+          schedulePoll();
+        }
+      }, 1200);
+    }
+
+    function stopPoll() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    }
+
+    async function selectTask(taskId) {
+      currentTaskId = taskId;
+      try {
+        const data = await api(`/api/tasks/${taskId}`);
+        renderTask(data.task);
+      } catch (err) {
+        showSubmitError(err.message);
+      }
+    }
+
+    async function loadHistory() {
+      try {
+        const data = await api("/api/tasks");
+        const tasks = data.tasks || [];
+        if (tasks.length === 0) {
+          $("historyList").innerHTML = '<div class="muted">暂无任务记录</div>';
+          return;
+        }
+        $("historyList").innerHTML = tasks.map((t) => {
+          const title = t.title || (t.video_info && t.video_info.file_name) || t.task_id;
+          const plat = PLATFORM_LABEL[t.platform] || t.platform;
+          const phase = PHASE_LABEL[t.phase] || t.phase;
+          const framesInfo = t.frames && t.frames.length ? ` · ${t.frames.length} 张PNG` : "";
+          return `
+            <div class="history-item" onclick="selectTask('${t.task_id}')">
+              <div style="min-width:0; flex:1;">
+                <div class="history-title">${title}</div>
+                <div class="history-sub">${plat} · ${t.created_at.replace("T", " ").slice(0, 19)}${framesInfo}</div>
+              </div>
+              <span class="pill">${phase}</span>
+            </div>
+          `;
+        }).join("");
+      } catch {}
+    }
+
+    $("pasteBtn").onclick = async () => {
+      try {
+        const txt = await navigator.clipboard.readText();
+        if (txt) $("urlInput").value = txt;
+      } catch {
+        showSubmitError("浏览器未授予剪贴板读取权限，请长按输入框手动粘贴。");
+      }
+    };
+
+    $("clearBtn").onclick = () => { $("urlInput").value = ""; showSubmitError(""); };
+
+    $("downloadBtn").onclick = async () => {
+      const text = $("urlInput").value.trim();
+      showSubmitError("");
+      if (!text) { showSubmitError("请先粘贴抖音或小红书视频链接。"); return; }
+      $("downloadBtn").disabled = true;
+      try {
+        const data = await api("/api/tasks/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        lastVideoSrcTaskId = null;
+        currentTaskId = data.task.task_id;
+        renderTask(data.task);
+        loadHistory();
+      } catch (err) {
+        showSubmitError(err.message);
+      } finally {
+        $("downloadBtn").disabled = false;
+      }
+    };
+
+    $("analyzeBtn").onclick = async () => {
+      if (!currentTaskId) return;
+      $("analyzeBtn").disabled = true;
+      try {
+        const data = await api(`/api/tasks/${currentTaskId}/analyze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        renderTask(data.task);
+      } catch (err) {
+        $("taskError").textContent = err.message;
+        $("taskError").classList.remove("hidden");
+        $("analyzeBtn").disabled = false;
+      }
+    };
+
+    $("cancelBtn").onclick = async () => {
+      if (!currentTaskId) return;
+      $("cancelBtn").disabled = true;
+      try {
+        await api(`/api/tasks/${currentTaskId}/cancel`, { method: "POST" });
+      } finally {
+        $("cancelBtn").disabled = false;
+      }
+    };
+
+    $("refreshBtn").onclick = loadHistory;
+
+    loadHealth();
+    loadHistory();
+  </script>
+</body>
+</html>

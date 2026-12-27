@@ -40,7 +40,13 @@
 2. **创建桌面快捷方式（推荐）**：右键 `start.bat` 或 `FastStart.bat` → **发送到 → 桌面快捷方式**，之后把任意视频直接拖到桌面图标上即可一键处理。
 3. **加入右键「发送到」菜单**：按 `Win + R` 输入 `shell:sendto` 回车，把 `FastStart.bat`（或 `start.bat`）的快捷方式放进去。以后在任意文件夹右键视频 → **发送到 → FastStart** 即可一键自动导出。
 
-### 方式 4：命令行启动
+### 方式 4：局域网手机 Web 服务（扫码即用，免密直连）
+双击项目根目录的 `StartLanServer.bat`，终端会自动打印局域网地址（例如 `http://192.168.x.x:8765`）和**二维码**，手机连接同一 Wi-Fi 扫码即可打开移动端网页：
+1. 粘贴抖音或小红书分享文案/链接，自动调用本机 `downloads/` 下的 `DouK-Downloader V5.8`（Web API 端口 `5555`）或 `XHS-Downloader V2.9`（CLI）下载超清无水印原片到 `lan_workspace/`；
+2. 视频下载完成后**立即同步源视频到 Google Drive**（`G:\我的云端硬盘\CharacterFrames\`，单次复制，失败仅提示），手机端可在线预览或直接**下载原视频到手机**；
+3. 如视频满足分析条件（≤30 秒 / ≤600 MB），可点击 **「一键提取人物关键帧」**（单卡 GPU 串行队列自动出图，无需手机端手工调参），完成后手机可直接**保存单张原分辨率 PNG** 或 **一键下载全部 ZIP**，且分析结果自动同步到同一个 Google Drive 文件夹。
+
+### 方式 5：命令行启动
 ```powershell
 # 普通启动图形界面
 .\.venv\Scripts\python.exe -m charframes.main
@@ -53,6 +59,9 @@
 
 # 无界面一键自动导出（同 FastStart.bat）
 .\.venv\Scripts\python.exe -m charframes.cli_fast --output-dir ".\CharacterFrames" --open-dir "D:\videos\sample.mp4"
+
+# 启动局域网移动 Web 服务（同 StartLanServer.bat）
+.\.venv\Scripts\python.exe -m charframes.server.run --port 8765
 ```
 
 ---

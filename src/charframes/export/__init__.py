@@ -11,6 +11,7 @@ from .gdrive_sync import (
     GoogleDriveSyncResult,
     GoogleDriveSyncStatus,
     sync_export_to_gdrive,
+    sync_files_to_gdrive,
 )
 from .temp_manager import TaskTempDir, cleanup_stale_temp_dirs
 
@@ -25,4 +26,5 @@ __all__ = [
     "export_selected_frames",
     "sanitize_filename_part",
     "sync_export_to_gdrive",
+    "sync_files_to_gdrive",
 ]

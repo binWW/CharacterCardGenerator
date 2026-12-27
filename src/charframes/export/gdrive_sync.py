@@ -118,3 +118,71 @@ def sync_export_to_gdrive(
             status=GoogleDriveSyncStatus.FAILED,
             error_message=f"同步到 Google Drive 失败：{exc}",
         )
+
+
+def sync_files_to_gdrive(
+    files: list[Path],
+    folder_name: str,
+    sync_settings: GoogleDriveSyncSettings | None,
+    existing_target_dir: Path | None = None,
+) -> GoogleDriveSyncResult:
+    """Copy a list of local files into a Google Drive subfolder in a single attempt (no retry).
+
+    When existing_target_dir is provided and still exists, copies directly into that same
+    folder so source videos and subsequent analysis results stay grouped together.
+    """
+    if sync_settings is None or not sync_settings.enabled:
+        return GoogleDriveSyncResult(status=GoogleDriveSyncStatus.DISABLED)
+
+    valid_files = [Path(f) for f in files if Path(f).is_file()]
+    if not valid_files:
+        return GoogleDriveSyncResult(
+            status=GoogleDriveSyncStatus.FAILED,
+            error_message="没有可同步到 Google Drive 的文件。",
+        )
+
+    raw_drive = (sync_settings.drive_path or "").strip()
+    if not raw_drive:
+        return GoogleDriveSyncResult(
+            status=GoogleDriveSyncStatus.FAILED,
+            error_message="未配置 Google Drive 目录路径。",
+        )
+
+    drive_root = Path(raw_drive)
+    try:
+        if not drive_root.exists() or not drive_root.is_dir():
+            return GoogleDriveSyncResult(
+                status=GoogleDriveSyncStatus.FAILED,
+                error_message=(
+                    f"未检测到 Google Drive 目录（{drive_root}），"
+                    "请确认共享盘已挂载且网络连接正常。"
+                ),
+            )
+
+        if existing_target_dir is not None and existing_target_dir.exists():
+            dest_dir = existing_target_dir
+        else:
+            subdir_name = (sync_settings.subdir_name or "CharacterFrames").strip()
+            target_parent = drive_root / subdir_name if subdir_name else drive_root
+            target_parent.mkdir(parents=True, exist_ok=True)
+            dest_dir = _build_unique_dest_dir(target_parent, folder_name)
+            dest_dir.mkdir(parents=True, exist_ok=False)
+
+        copied = 0
+        for item in valid_files:
+            shutil.copy2(item, dest_dir / item.name)
+            copied += 1
+
+        logger.info("Synced %d files to Google Drive -> %s", copied, dest_dir)
+        return GoogleDriveSyncResult(
+            status=GoogleDriveSyncStatus.SUCCESS,
+            target_dir=dest_dir,
+            copied_files=copied,
+        )
+    except Exception as exc:
+        logger.warning("Google Drive sync failed (%s): %s", drive_root, exc)
+        return GoogleDriveSyncResult(
+            status=GoogleDriveSyncStatus.FAILED,
+            error_message=f"同步 Google Drive 失败：{exc}",
+        )
+
